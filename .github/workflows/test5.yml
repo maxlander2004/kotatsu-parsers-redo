@@ -1,0 +1,32 @@
+name: test5
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          ls "${ANDROID_HOME}/platforms"
+      - name: Check signing secret
+        env:
+          PARSER_BUNDLE_SIGNING_KEY: ${{ secrets.PARSER_BUNDLE_SIGNING_KEY }}
+        run: |
+          if [ -z "${PARSER_BUNDLE_SIGNING_KEY}" ]; then
+            echo "missing"
+            exit 1
+          fi
+          echo "present"
