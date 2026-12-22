@@ -1,0 +1,19 @@
+name: mangetsu-test2
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secret
+        env:
+          PARSER_BUNDLE_SIGNING_KEY: ${{ secrets.PARSER_BUNDLE_SIGNING_KEY }}
+        run: |
+          if [ -z "${PARSER_BUNDLE_SIGNING_KEY}" ]; then echo missing; exit 1; fi
+          echo present
+      - name: Build
+        run: ./gradlew parsersBundleZip
