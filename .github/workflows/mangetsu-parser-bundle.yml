@@ -1,0 +1,133 @@
+name: mangetsu-parser-bundle
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'src/main/**'
+      - 'src/contract/**'
+      - 'api/**'
+      - 'kotatsu-parsers-ksp/**'
+      - 'buildSrc/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and verify the bundle without publishing a release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          ls "${ANDROID_HOME}/platforms"
+          test -f "$(ls -d ${ANDROID_HOME}/platforms/android-* | sort -V | tail -1)/android.jar"
+
+      - name: Check signing secret
+        env:
+          PARSER_BUNDLE_SIGNING_KEY: ${{ secrets.PARSER_BUNDLE_SIGNING_KEY }}
+        run: |
+          if [ -z "${PARSER_BUNDLE_SIGNING_KEY}" ]; then
+            echo "::error::PARSER_BUNDLE_SIGNING_KEY secret is missing."
+            exit 1
+          fi
+          echo "Signing secret present."
+
+      - name: Build parser bundle
+        run: ./gradlew parsersBundleZip
+
+      - name: Sign and write manifest
+        env:
+          PARSER_BUNDLE_SIGNING_KEY: ${{ secrets.PARSER_BUNDLE_SIGNING_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, hashlib, base64, json, glob, subprocess, shutil, re
+          key_b64 = os.environ.get("PARSER_BUNDLE_SIGNING_KEY", "").strip()
+          seed = base64.b64decode(key_b64)
+          if len(seed) == 64:
+              seed = seed[:32]
+          if len(seed) != 32:
+              raise SystemExit("signing key must be a 32-byte seed (base64)")
+          try:
+              from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          except ImportError:
+              subprocess.check_call(["pip", "install", "--quiet", "cryptography"])
+              from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          priv = Ed25519PrivateKey.from_private_bytes(seed)
+
+          zips = glob.glob("build/parsersBundle/out/*.zip")
+          if not zips:
+              raise SystemExit("no bundle zip built")
+          zip_path = sorted(zips)[-1]
+          data = open(zip_path, "rb").read()
+          sha = hashlib.sha256(data).hexdigest()
+          sig = priv.sign(data)
+          sig_b64 = base64.b64encode(sig).decode()
+
+          version_text = subprocess.check_output(["git", "log", "-1", "--format=%ct"]).decode().strip()
+          if not version_text.isdigit():
+              import time
+              version_text = str(int(time.time()))
+          version = int(version_text)
+
+          contract = open("src/contract/kotlin/org/koitharu/kotatsu/parsers/ParsersBundle.kt").read()
+          m = re.search(r"const val VERSION: Int = (\d+)", contract)
+          api_version = int(m.group(1)) if m else 2
+          min_app = 1
+          changelog = ""
+
+          manifest = {
+              "bundleVersion": version,
+              "url": "https://github.com/maxlander2004/kotatsu-parsers-redo/releases/download/mangetsu-parsers-bundle/mangetsu-parsers.zip",
+              "sha256": sha,
+              "sig": sig_b64,
+              "size": len(data),
+              "minAppVersionCode": min_app,
+              "apiVersion": api_version,
+              "changelog": changelog,
+          }
+
+          os.makedirs("dist", exist_ok=True)
+          shutil.copyfile(zip_path, "dist/mangetsu-parsers.zip")
+          with open("dist/manifest.json", "w") as f:
+              json.dump(manifest, f, indent=2)
+          print("version=", version)
+          print("sha256=", sha)
+          print("size=", len(data))
+          PY
+
+      - name: Publish release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view mangetsu-parsers-bundle > /dev/null 2>&1; then
+            gh release create mangetsu-parsers-bundle --latest=false \
+              --title "Mangetsu parser bundle" \
+              --notes "Mangetsu-compatible parser bundle (Ed25519 manifest)."
+          fi
+          gh release upload mangetsu-parsers-bundle dist/mangetsu-parsers.zip dist/manifest.json --clobber
