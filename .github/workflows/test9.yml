@@ -1,0 +1,11 @@
+name: test9
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      T: ${{ secrets.TEST_SECRET }}
+    steps:
+      - run: echo "len=${#T}"
