@@ -15,11 +15,6 @@ on:
       - 'settings.gradle.kts'
       - 'gradle.properties'
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: "Build and verify the bundle without publishing a release"
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -121,7 +116,6 @@ jobs:
           PY
 
       - name: Publish release
-        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
