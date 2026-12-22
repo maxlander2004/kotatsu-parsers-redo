@@ -1,0 +1,11 @@
+name: test7
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      PARSER_BUNDLE_SIGNING_KEY: ${{ secrets.PARSER_BUNDLE_SIGNING_KEY }}
+    steps:
+      - run: echo "len=${#PARSER_BUNDLE_SIGNING_KEY}"
