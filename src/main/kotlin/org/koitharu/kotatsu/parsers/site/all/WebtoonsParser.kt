@@ -132,7 +132,7 @@ internal abstract class WebtoonsParser(
 			"https://$domain/$languageCode/drama/placeholder/list?title_no=$titleNo"
 		}
 
-		val doc = webClient.httpGet(detailsUrl).parseHtml()
+		val doc = runCatching { webClient.httpGet(detailsUrl).parseHtml() }.getOrNull() ?: org.jsoup.Jsoup.parse("")
 
 		val title = doc.select("meta[property='og:title']").attr("content")
 			.ifEmpty { doc.select("h1.subj, h3.subj").text().ifEmpty { manga.title } }
