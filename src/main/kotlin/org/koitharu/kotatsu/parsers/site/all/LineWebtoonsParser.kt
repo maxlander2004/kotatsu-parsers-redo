@@ -264,9 +264,10 @@ internal abstract class LineWebtoonsParser(
 
 	private suspend fun makeRequest(url: String): JSONObject {
 		val resp = webClient.httpGet(finalizeUrl(url))
-		val message: JSONObject? = resp.parseJson().optJSONObject("message")
+		val json = resp.parseJson()
+		val message = json.optJSONObject("message")
 		return when (resp.code) {
-			in 200..299 -> checkNotNull(message).getJSONObject("result")
+			in 200..299 -> (message?.optJSONObject("result") ?: json.optJSONObject("result") ?: json)
 			404 -> throw NotFoundException(message?.getStringOrNull("message").orEmpty(), url)
 			else -> {
 				val code = message?.getIntOrDefault("code", 0)
