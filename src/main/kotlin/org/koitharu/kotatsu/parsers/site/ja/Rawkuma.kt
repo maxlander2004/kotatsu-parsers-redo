@@ -46,7 +46,7 @@ import java.util.Locale
 internal class Rawkuma(context: MangaLoaderContext) :
 	PagedMangaParser(context, MangaParserSource.RAWKUMA, pageSize = 24) {
 
-	override val configKeyDomain = ConfigKey.Domain("rawkuma.net")
+	override val configKeyDomain = ConfigKey.Domain("rawkuma.com", "rawkuma.net")
 
 	override val sourceLocale: Locale = Locale.ENGLISH
 
