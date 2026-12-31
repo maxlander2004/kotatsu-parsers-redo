@@ -22,7 +22,36 @@ import java.util.*
 internal class BatoToParser(context: MangaLoaderContext) :
 	PagedMangaParser(context, MangaParserSource.XBATCAT, pageSize = 20) {
 
-	override val configKeyDomain = ConfigKey.Domain("xbato.co.uk")
+	override val configKeyDomain = ConfigKey.Domain(
+		"xbato.co.uk",
+		"bato.to",
+		"batocomic.com",
+		"batocomic.net",
+		"batocomic.org",
+		"batotoo.com",
+		"batotwo.com",
+		"battwo.com",
+		"comiko.net",
+		"comiko.org",
+		"mangatoto.com",
+		"mangatoto.net",
+		"mangatoto.org",
+		"readtoto.com",
+		"readtoto.net",
+		"readtoto.org",
+		"dto.to",
+		"hto.to",
+		"mto.to",
+		"wto.to",
+		"xbato.com",
+		"xbato.net",
+		"xbato.org",
+		"zbato.com",
+		"zbato.net",
+		"zbato.org",
+		"fto.to",
+		"jto.to",
+	)
 
 	override val availableSortOrders: Set<SortOrder> = EnumSet.of(
 		SortOrder.UPDATED,
