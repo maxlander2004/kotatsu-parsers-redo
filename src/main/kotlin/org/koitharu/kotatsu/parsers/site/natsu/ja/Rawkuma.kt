@@ -10,5 +10,5 @@ import org.koitharu.kotatsu.parsers.site.natsu.NatsuParser
 internal class Rawkuma(context: MangaLoaderContext) :
 	NatsuParser(context, MangaParserSource.RAWKUMA, pageSize = 24) {
 
-	override val configKeyDomain = ConfigKey.Domain("rawkuma.com", "rawkuma.net")
+	override val configKeyDomain = ConfigKey.Domain("rawkuma.net")
 }
