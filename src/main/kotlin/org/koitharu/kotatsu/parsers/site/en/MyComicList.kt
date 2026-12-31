@@ -106,10 +106,11 @@ internal class MyComicList(context: MangaLoaderContext) :
 				else -> null
 			},
 			description = doc.selectFirst("div.manga-desc p.pdesc")?.html(),
-			chapters = doc.select("ul.basic-list li").mapChapters(reversed = true) { i, li ->
-				val a = li.selectFirst("a.ch-name") ?: return@mapChapters null
+			chapters = doc.select("table.chapter-list tbody tr, table.chapter-list tr").mapChapters(reversed = true) { i, tr ->
+				val a = tr.selectFirst("td a") ?: return@mapChapters null
 				val href = a.attrAsRelativeUrl("href")
 				val name = a.text()
+				val date = tr.selectFirst("time")?.attr("datetime")
 
 				MangaChapter(
 					id = generateUid(href),
@@ -117,7 +118,7 @@ internal class MyComicList(context: MangaLoaderContext) :
 					number = name.substringAfter('#').toFloatOrNull() ?: (i + 1f),
 					url = href,
 					scanlator = null,
-					uploadDate = 0L,
+					uploadDate = date?.let { runCatching { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ENGLISH).parse(it)?.time ?: 0L }.getOrDefault(0L) } ?: 0L,
 					branch = null,
 					source = source,
 					volume = 0,

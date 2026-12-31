@@ -160,7 +160,12 @@ internal class DemonicScans(context: MangaLoaderContext) :
             else -> null
         }
 
-        val chapters = doc.select("div#chapters-list a.chplinks").mapChapters(reversed = true) { i, el ->
+        val chapterSelector = when {
+            doc.select("div#chapters-list a.chplinks").isNotEmpty() -> "div#chapters-list a.chplinks"
+            doc.select("div#chapters-list li a").isNotEmpty() -> "div#chapters-list li a"
+            else -> "a.chplinks"
+        }
+        val chapters = doc.select(chapterSelector).mapChapters(reversed = true) { i, el ->
             val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH)
             val href = el.attr("href").let {
                 if (it.startsWith("http")) it else "https://$domain${if (it.startsWith("/")) it else "/$it"}"
